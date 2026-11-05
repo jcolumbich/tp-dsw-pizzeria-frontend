@@ -35,14 +35,13 @@ export default function PagoMercadoPago({ pedidoId, onEstadoPedido }: {
     async function consultar() {
       let seguir = true;
       try {
-        // La URL aporta un ID, nunca prueba que el pago esté aprobado.
+
         if (paymentId && !retornoConsultado) {
           try {
             await verificarPago(pedidoId, paymentId);
             retornoConsultado = true;
           } catch {
-            // El webhook puede haber guardado el pago aunque falle el retorno.
-            // Consultar la base y reintentar automáticamente si sigue pendiente.
+
           }
         }
         const data = await obtenerEstadoPago(pedidoId);

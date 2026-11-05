@@ -19,11 +19,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSesion(nueva);
     return nueva.usuario;
   };
+
   const logout = () => {
     limpiarSesiones();
     setAuthToken(null);
     setSesion(null);
   };
+  
   useEffect(() => {
     const cerrarSesion = () => {
       limpiarSesiones();

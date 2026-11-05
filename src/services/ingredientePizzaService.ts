@@ -13,6 +13,7 @@ export async function getIngredientesDePizza(pizzaId: number): Promise<Ingredien
   const body: ApiResponse<IngredientePizza[]> = await response.json();
   return body.data;
 }
+
 export async function agregarIngredienteAPizza(datos: NuevoIngredientePizza): Promise<IngredientePizza> {
   const response = await fetchAutenticado(`${API_URL}/ingrediente-pizza`, {
     method: 'POST',
@@ -23,6 +24,7 @@ export async function agregarIngredienteAPizza(datos: NuevoIngredientePizza): Pr
   const body: ApiResponse<IngredientePizza> = await response.json();
   return body.data;
 }
+
 export async function actualizarCantidad(
   pizzaId: number,
   ingredienteId: number,

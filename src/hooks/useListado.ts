@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Pagina } from '../interfaces/listado';
 
-// Cada consulta tiene su propio AbortController. Una respuesta anterior nunca
-// reemplaza resultados de una búsqueda más reciente, aunque el servidor tarde.
+
 export function useListado<T, F extends { pagina?: number; limite?: number }>(
   obtener: (filtros: F, signal?: AbortSignal) => Promise<Pagina<T>>,
   filtros: F,

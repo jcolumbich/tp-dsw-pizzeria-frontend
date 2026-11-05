@@ -44,7 +44,7 @@ export default function LoginForm() {
           Ingresá para repetir tus pizzas favoritas y seguir el estado de tus pedidos.
         </p>
         <div className="login-imagen-placeholder" aria-hidden="true">
-          🍕
+          
         </div>
       </div>
       <div className="login-panel-formulario">

@@ -8,12 +8,8 @@ interface AlertaErrorProps {
   accion?: ReactNode;
 }
 
-export default function AlertaError({
-  mensaje,
-  titulo = 'No pudimos confirmar tu pedido',
-  className = '',
-  accion,
-}: AlertaErrorProps) {
+export default function AlertaError({mensaje,titulo = 'No pudimos confirmar tu pedido',className = '',accion,}:
+  AlertaErrorProps) {
   return (
     <div className={`alerta alerta--error ${className}`.trim()} role="alert">
       <IconoAlerta className="icono alerta__icono" />

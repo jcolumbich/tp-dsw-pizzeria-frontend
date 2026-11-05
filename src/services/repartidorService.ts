@@ -61,3 +61,5 @@ export async function eliminarRepartidor(id: number): Promise<void> {
     throw new Error(body?.message || `Error al eliminar repartidor ${id}: ${response.status}`);
   }
 }
+
+

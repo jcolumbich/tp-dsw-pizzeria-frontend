@@ -1,5 +1,4 @@
-// En desarrollo Vite redirige /api al backend local.
-// En produccion VITE_API_URL apunta a la API publicada.
+
 const configurada = import.meta.env.VITE_API_URL?.trim();
 
 if (!configurada && import.meta.env.PROD) {
