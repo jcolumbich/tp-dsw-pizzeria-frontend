@@ -53,6 +53,8 @@ for (const retiro of [false, true]) {
 
           if (url.pathname === '/api/pizzas') {
             data = [pizza];
+          } else if (url.pathname === '/api/auth/perfil') {
+            data = { ...usuario, domicilio: 'Calle 123' };
           } else if (url.pathname === '/api/pedidos/tarifa-envio') {
             data = { costo: 200 };
           } else if (

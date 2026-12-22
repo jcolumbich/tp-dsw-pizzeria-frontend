@@ -5,4 +5,4 @@ export interface Ingrediente {
 }
 
 export type NuevoIngrediente = Omit<Ingrediente, 'id'>;
-export type ActualizarIngrediente = Partial<NuevoIngrediente>;
+export type ActualizarIngrediente = Partial<NuevoIngrediente> & { stockAnterior?: number };

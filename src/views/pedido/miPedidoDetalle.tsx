@@ -250,6 +250,7 @@ export default function MiPedidoDetalle() {
                 ? 'Retiro en el local'
                 : 'Envío a domicilio'}
             </li>
+            {!pedido.retiro && <li>{pedido.domicilio_entrega ?? 'Domicilio histórico no registrado'}</li>}
           </ul>
         </div>
 
@@ -388,7 +389,7 @@ export default function MiPedidoDetalle() {
 
                   <span className="linea__info">
                     <span className="linea__nombre">
-                      {detalle.pizza.nombre}
+                      {detalle.nombre_pizza ?? (detalle.pizza.nombre + ' (nombre actual)')}
                     </span>
                     <span className="linea__unitario">
                       {formatearPrecioHistorico(
