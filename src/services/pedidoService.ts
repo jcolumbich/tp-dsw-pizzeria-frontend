@@ -28,7 +28,7 @@ export async function crearPedido(nuevo: NuevoPedido): Promise<Pedido> {
   });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw Object.assign(new Error(body?.message || 'No se pudo registrar el pedido'), { status: response.status });
+    throw Object.assign(new Error(body?.message || 'No se pudo registrar el pedido'), { status: response.status, cambios: body?.cambios });
   }
   const body: ApiResponse<Pedido> = await response.json();
   return body.data;
@@ -74,4 +74,13 @@ export async function obtenerTarifaEnvio(): Promise<number> {
   if (!response.ok) throw await errorRespuesta(response, 'No se pudo cargar el costo del envío');
   const body: ApiResponse<{ costo: number }> = await response.json();
   return body.data.costo;
+}
+
+export async function cambiarEnvio(envioId: number, repartidorId?: number): Promise<void> {
+  const respuesta = await fetchAutenticado(`${API_URL}/envios/${envioId}`, {
+    method: repartidorId === undefined ? 'DELETE' : 'PUT',
+    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+    body: repartidorId === undefined ? undefined : JSON.stringify({ repartidorId }),
+  });
+  if (!respuesta.ok) throw await errorRespuesta(respuesta, 'No se pudo modificar el envío');
 }

@@ -72,11 +72,27 @@ export default function IngredientesList() {
     }
     try {
       setGuardando(true);
-      const actualizado = await actualizarIngrediente(id, resultado.data);
+      const original = ingredientes.find(item => item.id === id);
+      if (!original) throw new Error('Recargá el listado para volver a editar');
+      const { nombre, stock } = resultado.data;
+      if (nombre === original.nombre && stock === original.stock) {
+        handleCancelarEdicion();
+        return;
+      }
+      const actualizado = await actualizarIngrediente(id, {
+        ...(nombre !== original.nombre ? { nombre } : {}),
+        ...(stock !== original.stock ? { stock, stockAnterior: original.stock } : {}),
+      });
       setIngredientes((prev) => prev.map((item) => item.id === id ? actualizado : item));
       handleCancelarEdicion();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo actualizar el ingrediente.');
+      if (err instanceof Error && 'status' in err && err.status === 409) {
+        try {
+          setIngredientes(await getIngredientes());
+          handleCancelarEdicion();
+        } catch { setError(err.message + ' No se pudo actualizar el listado.'); }
+      }
     } finally {
       setGuardando(false);
     }

@@ -6,6 +6,7 @@ import SelectorRepartidor from '../../components/SelectorRepartidor';
 import {
   actualizarEstadoPedido,
   asignarEnvio,
+  cambiarEnvio,
   getPedidoById,
 } from '../../services/pedidoService';
 import { asignarEnvioSchema } from '../../schemas/pedido.schema';
@@ -108,6 +109,7 @@ export default function PedidoDetalle() {
       );
 
       setPedido(actualizado);
+      setRepartidorId('');
     } catch (err) {
       setError(
         err instanceof Error
@@ -155,12 +157,36 @@ export default function PedidoDetalle() {
       );
 
       setPedido(actualizado);
+      setRepartidorId('');
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
           : 'No se pudo asignar el envío.',
       );
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const modificarEnvio = async (nuevo?: number) => {
+    if (guardando || !pedido?.envio || pedido.estado !== 'En camino') return;
+    if (!window.confirm(nuevo === undefined
+      ? '¿Desasignar el envío y volver a En preparación?'
+      : '¿Cambiar el repartidor conservando el costo y la propina?')) return;
+    setGuardando(true);
+    setError(null);
+    try {
+      await cambiarEnvio(pedido.envio.id, nuevo);
+      setRepartidorId('');
+      try {
+        setPedido(await getPedidoById(pedido.id));
+      } catch {
+        setPedido(null);
+        setError('El cambio se guardó. Recargá la página para consultar el pedido.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo actualizar el envío');
     } finally {
       setGuardando(false);
     }
@@ -229,7 +255,7 @@ export default function PedidoDetalle() {
         {!pedido.retiro && (
           <p>
             <strong>Domicilio:</strong>{' '}
-            {pedido.cliente?.domicilio ?? 'Sin domicilio registrado'}
+            {pedido.domicilio_entrega ?? 'Sin domicilio histórico. Verificá la dirección con el cliente.'}
           </p>
         )}
 
@@ -312,6 +338,21 @@ export default function PedidoDetalle() {
         <div className="crear-ingrediente-form">
           <h3>Envío</h3>
 
+          {pedido.estado === 'En camino' && pedido.envio && pedido.repartidor && (
+            <details>
+              <summary>Modificar envío</summary>
+              <SelectorRepartidor valor={repartidorId} onChange={setRepartidorId}
+                soloActivos deshabilitado={guardando} />
+              <button type="button" className="btn btn--primario"
+                disabled={guardando || !repartidorId || repartidorId === pedido.repartidor.id}
+                onClick={() => { if (repartidorId) void modificarEnvio(repartidorId); }}>
+                Cambiar repartidor
+              </button>
+              <button type="button" disabled={guardando} onClick={() => void modificarEnvio()}>
+                Desasignar envío
+              </button>
+            </details>
+          )}
           {pedido.envio && pedido.repartidor ? (
             <p>
               {pedido.repartidor.nombre}{' '}
@@ -387,7 +428,7 @@ export default function PedidoDetalle() {
         <tbody>
           {pedido.detalles.map((detalle) => (
             <tr key={detalle.pizza.id}>
-              <td>{detalle.pizza.nombre}</td>
+              <td>{detalle.nombre_pizza ?? (detalle.pizza.nombre + ' (nombre actual)')}</td>
               <td>{detalle.cantidad}</td>
               <td>
                 {formatearPrecioHistorico(

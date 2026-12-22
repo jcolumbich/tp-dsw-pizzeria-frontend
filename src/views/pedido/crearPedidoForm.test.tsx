@@ -5,6 +5,7 @@ import CrearPedidoForm from './crearPedidoForm';
 import { crearPedido, obtenerTarifaEnvio } from '../../services/pedidoService';
 import { getPizzas } from '../../services/pizzaService';
 import type { Pedido } from '../../interfaces/pedido';
+vi.mock('../../services/perfilService', () => ({ obtenerPerfil: async () => ({ domicilio: 'Calle 123' }) }));
 vi.mock('../../context/useAuth', () => ({ useAuth: () => ({ usuario: { id: 1 } }) }));
 vi.mock('../../services/pedidoService', () => ({ crearPedido: vi.fn(), obtenerTarifaEnvio: vi.fn() }));
 vi.mock('../../services/pizzaService', () => ({ getPizzas: vi.fn(), obtenerUrlImagenPizza: () => null }));
@@ -62,7 +63,7 @@ it('conserva el carrito al cambiar de página del catálogo', async () => {
   fireEvent.click(screen.getByRole('button', { name: /Confirmar pedido en efectivo/ }));
   await screen.findByText('¡Listo! Ya tenemos tu pedido');
   expect(crearPedido).toHaveBeenCalledWith(expect.objectContaining({ items: [
-    { pizzaId: 1, cantidad: 1 }, { pizzaId: 2, cantidad: 1 },
+    { pizzaId: 1, cantidad: 1, precioVisto: 1000 }, { pizzaId: 2, cantidad: 1, precioVisto: 1000 },
   ] }));
 });
 
@@ -73,4 +74,33 @@ it('una pizza sin stock se muestra en la carta pero no se puede agregar', async 
   render(<MemoryRouter><CrearPedidoForm /></MemoryRouter>);
   expect(await screen.findByText('Sin stock')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Muzzarella no está disponible' })).toBeDisabled();
+});
+
+it('actualiza el precio y espera una segunda confirmación sin perder el carrito', async () => {
+  vi.mocked(crearPedido).mockRejectedValueOnce(Object.assign(new Error('Revisá el total'), {
+    status: 409, cambios: { items: [{ pizzaId: 1, precio: 1500, disponible: true }] },
+  }));
+  await montar();
+  expect(screen.getByText(/Calle 123/)).toBeInTheDocument();
+  const confirmar = () => fireEvent.click(screen.getByRole('button', { name: /Confirmar pedido en efectivo/ }));
+  confirmar();
+  await screen.findByText(/Revisá el total/);
+  expect(crearPedido).toHaveBeenCalledTimes(1);
+  confirmar();
+  await screen.findByText('¡Listo! Ya tenemos tu pedido');
+  expect(vi.mocked(crearPedido).mock.calls[1][0]).toMatchObject({
+    domicilioVisto: 'Calle 123', items: [{ pizzaId: 1, cantidad: 1, precioVisto: 1500 }],
+  });
+});
+
+it('permite quitar una pizza que dejó de estar disponible', async () => {
+  vi.mocked(crearPedido).mockRejectedValueOnce(Object.assign(new Error('Revisá la disponibilidad'), {
+    status: 409, cambios: { items: [{ pizzaId: 1, disponible: false }] },
+  }));
+  await montar();
+  fireEvent.click(screen.getByRole('button', { name: /Confirmar pedido en efectivo/ }));
+  await screen.findByText(/Quitá esta pizza/);
+  expect(screen.getByRole('button', { name: /Confirmar pedido en efectivo/ })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Quitar Muzzarella del pedido' }));
+  expect(screen.queryByText(/Quitá esta pizza/)).not.toBeInTheDocument();
 });

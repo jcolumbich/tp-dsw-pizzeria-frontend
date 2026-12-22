@@ -3,7 +3,8 @@ import Paginacion from '../../components/Paginacion';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Pizza } from '../../interfaces/pizza';
-import type { ItemPedido, Pedido, NuevoPedido } from '../../interfaces/pedido';
+import { obtenerPerfil } from '../../services/perfilService';
+import type { CambiosCarrito, ItemPedido, Pedido, NuevoPedido } from '../../interfaces/pedido';
 import {
   getPizzas,
   obtenerUrlImagenPizza,
@@ -33,6 +34,7 @@ import './crearPedidoForm.css';
 interface ItemCarrito extends ItemPedido {
   nombrePizza: string;
   precioUnitario: number;
+  agotada?: boolean;
 }
 
 type Modalidad = 'retiro' | 'envio';
@@ -44,12 +46,16 @@ export default function CrearPedidoForm() {
   const [medioPago, setMedioPago] = useState<'efectivo' | 'mercadopago'>('efectivo');
   const [costoEnvio, setCostoEnvio] = useState<number | null>(null);
   const [errorTarifa, setErrorTarifa] = useState('');
+  const [domicilio, setDomicilio] = useState<string | null>(null);
+  const [ajustar, setAjustar] = useState<number[]>([]);
   const intento = useRef<NuevoPedido | null>(null);
   const bloqueo = useRef(false);
   const [compraIniciada, setCompraIniciada] = useState(false);
 
   useEffect(() => {
     let activo = true;
+    obtenerPerfil().then(perfil => { if (activo) setDomicilio(perfil.domicilio?.trim() || ''); })
+      .catch(() => { if (activo) setDomicilio(''); });
     obtenerTarifaEnvio().then(costo => { if (activo) setCostoEnvio(costo); })
       .catch((err: unknown) => { if (activo) setErrorTarifa(err instanceof Error ? err.message : 'No se pudo cargar la tarifa'); });
     return () => { activo = false; };
@@ -65,7 +71,7 @@ export default function CrearPedidoForm() {
   const [resumenAbierto, setResumenAbierto] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [errorPedido, setErrorPedido] = useState<string | null>(null);
-  const [pizzaNombreConError, setPizzaNombreConError] = useState<string | null>(null);
+
   const [pedidoConfirmado, setPedidoConfirmado] = useState<Pedido | null>(null);
 
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -96,7 +102,7 @@ export default function CrearPedidoForm() {
 
   const limpiarErrorPedido = () => {
     setErrorPedido(null);
-    setPizzaNombreConError(null);
+    setAjustar([]);
   };
 
   const cambiarCantidad = (pizza: Pizza, cambio: number) => {
@@ -164,8 +170,25 @@ export default function CrearPedidoForm() {
     0,
   );
 
+  const bloqueado = carrito.length === 0 || carrito.some(item => item.agotada) ||
+    (!retiro && (costoEnvio === null || !domicilio));
+
+  const actualizarCarrito = (cambios: CambiosCarrito) => {
+    if (cambios.domicilio) setDomicilio(cambios.domicilio);
+    if (cambios.tarifa !== undefined) setCostoEnvio(cambios.tarifa);
+    if (cambios.ajustar) setAjustar(cambios.ajustar);
+    setCarrito(actual => actual.map(item => {
+      const cambio = cambios.items?.find(c => c.pizzaId === item.pizzaId);
+      if (!cambio) return item;
+      return { ...item, agotada: !cambio.disponible, nombrePizza: cambio.nombre ?? item.nombrePizza,
+        precioUnitario: cambio.precio ?? item.precioUnitario };
+    }));
+    recargar();
+    setResumenAbierto(true);
+  };
+
   const confirmarPedido = async () => {
-    if (bloqueo.current || carrito.length === 0 || (!retiro && costoEnvio === null)) return;
+    if (bloqueo.current || bloqueado) return;
 
     limpiarErrorPedido();
 
@@ -174,9 +197,11 @@ export default function CrearPedidoForm() {
       monto_propina: retiro ? 0 : propinaNumero,
       medio_pago: medioPago,
       checkout_id: crypto.randomUUID(),
+      domicilioVisto: retiro ? undefined : domicilio,
       costo_envio: retiro ? 0 : costoEnvio,
       clienteId: usuario?.id,
-      items: carrito.map(({ pizzaId, cantidad }) => ({
+      items: carrito.map(({ pizzaId, cantidad, precioUnitario }) => ({
+        precioVisto: precioUnitario,
         pizzaId,
         cantidad,
       })),
@@ -221,11 +246,9 @@ export default function CrearPedidoForm() {
       }
       setErrorPedido(mensaje);
 
-      const coincidencia = mensaje.match(/"([^"]+)"/);
-
-      setPizzaNombreConError(
-        coincidencia ? coincidencia[1] : null,
-      );
+      if (err instanceof Error && 'cambios' in err && err.cambios) {
+        actualizarCarrito(err.cambios as CambiosCarrito);
+      }
     } finally {
       bloqueo.current = false;
       setEnviando(false);
@@ -279,7 +302,7 @@ export default function CrearPedidoForm() {
 
               {!pedidoConfirmado.retiro && (
                 <p className="modalidad__nota">
-                  Lo enviamos al domicilio registrado en tu cuenta.
+                  Entrega en {pedidoConfirmado.domicilio_entrega ?? domicilio}.
                 </p>
               )}
 
@@ -296,7 +319,7 @@ export default function CrearPedidoForm() {
 
                     <span className="linea__info">
                       <span className="linea__nombre">
-                        {detalle.pizza.nombre}
+                        {detalle.nombre_pizza ?? (detalle.pizza.nombre + ' (nombre actual)')}
                       </span>
                       <span className="linea__unitario">
                         {formatearPrecioHistorico(
@@ -594,10 +617,7 @@ export default function CrearPedidoForm() {
                 ) : (
                   <ul className="lineas">
                     {carrito.map((item) => {
-                      const tieneError =
-                        !!pizzaNombreConError &&
-                        item.nombrePizza.toLowerCase() ===
-                          pizzaNombreConError.toLowerCase();
+                      const tieneError = item.agotada || ajustar.includes(item.pizzaId);
 
                       return (
                         <li
@@ -619,7 +639,7 @@ export default function CrearPedidoForm() {
                             </span>
                             <span className="linea__unitario">
                               {tieneError
-                                ? 'No disponible'
+                                ? (item.agotada ? 'No disponible. Quitá esta pizza.' : 'Stock insuficiente. Reducí la cantidad.')
                                 : `${formatearPrecio(
                                     item.precioUnitario,
                                   )} c/u`}
@@ -632,6 +652,13 @@ export default function CrearPedidoForm() {
                             )}
                           </span>
 
+                          {tieneError && !item.agotada && item.cantidad > 1 && (
+                            <button type="button" disabled={enviando || compraIniciada} onClick={() => {
+                              limpiarErrorPedido();
+                              setCarrito(actual => actual.map(x => x.pizzaId === item.pizzaId
+                                ? { ...x, cantidad: x.cantidad - 1 } : x));
+                            }}>Reducir</button>
+                          )}
                           <button
                             type="button"
                             className="btn-icono"
@@ -661,6 +688,19 @@ export default function CrearPedidoForm() {
                   deshabilitado={enviando || compraIniciada}
                 />
 
+                {!retiro && (
+                  <p aria-live="polite">
+                    <strong>Entrega en </strong>
+                    {domicilio === null ? 'Consultando domicilio…' : domicilio || 'Domicilio no disponible. Revisá Mi cuenta.'}
+                    {' '}<Link to="/mi-cuenta" target="_blank" rel="noopener noreferrer">Editar en otra pestaña</Link>
+                    {' '}<button type="button" disabled={enviando || compraIniciada || domicilio === null}
+                      onClick={async () => {
+                        setDomicilio(null);
+                        try { setDomicilio((await obtenerPerfil()).domicilio.trim()); }
+                        catch { setDomicilio(''); }
+                      }}>Actualizar domicilio</button>
+                  </p>
+                )}
                 <SelectorSegmentado<Modalidad>
                   nombre="modalidad"
                   leyenda="¿Cómo lo recibís?"
@@ -751,7 +791,7 @@ export default function CrearPedidoForm() {
                   className={`btn btn--primario btn--bloque${
                     enviando ? ' btn--cargando' : ''
                   }`}
-                  disabled={enviando || carrito.length === 0 || (!retiro && costoEnvio === null)}
+                  disabled={enviando || bloqueado}
                   aria-busy={enviando}
                   onClick={() => void confirmarPedido()}
                 >
