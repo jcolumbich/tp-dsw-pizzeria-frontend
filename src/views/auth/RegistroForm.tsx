@@ -122,7 +122,7 @@ function RegistroForm() {
               <input
                 id="contrasenia"
                 type="password"
-                minLength={6}
+                minLength={8}
                 value={contrasenia}
                 onChange={(event) => setContrasenia(event.target.value)}
                 disabled={guardando}
@@ -135,7 +135,7 @@ function RegistroForm() {
               <input
                 id="confirmarContrasenia"
                 type="password"
-                minLength={6}
+                minLength={8}
                 value={confirmarContrasenia}
                 onChange={(event) => setConfirmarContrasenia(event.target.value)}
                 disabled={guardando}

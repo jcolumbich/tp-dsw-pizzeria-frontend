@@ -220,22 +220,30 @@ export default function Inicio() {
                     </span>
                   )}
 
+                  {pizza.agotada && (
+                    <span className="inicio-etiqueta">
+                      Sin stock por hoy
+                    </span>
+                  )}
+
                   <p>
                     ${Number(pizza.precio).toLocaleString('es-AR')}
                   </p>
 
-                  <Link
-                    to={destinoPedido}
-                    aria-label={
-                      esAdmin
-                        ? `Ver pedidos de ${pizza.nombre}`
-                        : `Pedir ${pizza.nombre}`
-                    }
-                    className="inicio-pizza-link"
-                  >
-                    {esAdmin ? 'Ver pedidos' : 'Pedir'}{' '}
-                    <span aria-hidden="true">↗</span>
-                  </Link>
+                  {(esAdmin || !pizza.agotada) && (
+                    <Link
+                      to={destinoPedido}
+                      aria-label={
+                        esAdmin
+                          ? `Ver pedidos de ${pizza.nombre}`
+                          : `Pedir ${pizza.nombre}`
+                      }
+                      className="inicio-pizza-link"
+                    >
+                      {esAdmin ? 'Ver pedidos' : 'Pedir'}{' '}
+                      <span aria-hidden="true">↗</span>
+                    </Link>
+                  )}
                 </div>
               </article>
             ))}

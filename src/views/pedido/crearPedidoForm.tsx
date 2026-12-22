@@ -447,6 +447,8 @@ export default function CrearPedidoForm() {
                       (item) => item.pizzaId === pizza.id,
                     )?.cantidad ?? 0;
 
+                  const sinVenta = !pizza.disponible || !!pizza.agotada;
+
                   return (
                     <li key={pizza.id}>
                       <article
@@ -455,7 +457,7 @@ export default function CrearPedidoForm() {
                             ? ' pizza-card--en-pedido'
                             : ''
                         }${
-                          !pizza.disponible
+                          sinVenta
                             ? ' pizza-card--no-disponible'
                             : ''
                         }`}
@@ -484,12 +486,11 @@ export default function CrearPedidoForm() {
                           </h3>
                           {pizza.descripcion && <p style={{ color: "#775d62", lineHeight: 1.6, overflowWrap: "anywhere", whiteSpace: "pre-line" }}>{pizza.descripcion}</p>}
 
-                          {(pizza.vegetariana ||
-                            !pizza.disponible) && (
+                          {(pizza.vegetariana || sinVenta) && (
                             <p className="pizza-card__tags">
-                              {!pizza.disponible && (
+                              {sinVenta && (
                                 <span className="tag tag--no-disponible">
-                                  No disponible
+                                  {pizza.disponible ? 'Sin stock' : 'No disponible'}
                                 </span>
                               )}
 
@@ -514,7 +515,7 @@ export default function CrearPedidoForm() {
                                 cambiarCantidad(pizza, delta)
                               }
                               deshabilitado={
-                                !pizza.disponible || enviando
+                                sinVenta || enviando
                               }
                             />
                           </div>

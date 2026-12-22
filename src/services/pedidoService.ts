@@ -46,6 +46,15 @@ export async function actualizarEstadoPedido(id: number, estado: string): Promis
   const body: ApiResponse<Pedido> = await response.json();
   return body.data;
 }
+export async function cancelarMiPedido(id: number): Promise<Pedido> {
+  const response = await fetchAutenticado(`${API_URL}/pedidos/${id}/cancelar`, {
+    method: 'POST',
+    headers: { ...getAuthHeaders() },
+  });
+  if (!response.ok) throw await errorRespuesta(response, 'No se pudo cancelar el pedido');
+  const body: ApiResponse<Pedido> = await response.json();
+  return body.data;
+}
 export async function asignarEnvio(id: number, repartidorId: number, costo: number): Promise<Pedido> {
   const response = await fetchAutenticado(`${API_URL}/pedidos/${id}/asignar-envio`, {
     method: 'POST',
@@ -54,7 +63,7 @@ export async function asignarEnvio(id: number, repartidorId: number, costo: numb
   });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new Error(body?.message || `Error al asignar el envÃ­o al pedido ${id}`);
+    throw new Error(body?.message || `Error al asignar el envío al pedido ${id}`);
   }
   const body: ApiResponse<Pedido> = await response.json();
   return body.data;
@@ -62,7 +71,7 @@ export async function asignarEnvio(id: number, repartidorId: number, costo: numb
 
 export async function obtenerTarifaEnvio(): Promise<number> {
   const response = await fetchAutenticado(`${API_URL}/pedidos/tarifa-envio`, { headers: getAuthHeaders() });
-  if (!response.ok) throw await errorRespuesta(response, 'No se pudo cargar el costo del envÃ­o');
+  if (!response.ok) throw await errorRespuesta(response, 'No se pudo cargar el costo del envío');
   const body: ApiResponse<{ costo: number }> = await response.json();
   return body.data.costo;
 }

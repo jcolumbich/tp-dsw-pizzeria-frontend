@@ -65,3 +65,12 @@ it('conserva el carrito al cambiar de página del catálogo', async () => {
     { pizzaId: 1, cantidad: 1 }, { pizzaId: 2, cantidad: 1 },
   ] }));
 });
+
+it('una pizza sin stock se muestra en la carta pero no se puede agregar', async () => {
+  vi.mocked(getPizzas).mockResolvedValue({
+    data: [{ ...pizza, agotada: true }], paginacion: { pagina: 1, limite: 12, total: 1, totalPaginas: 1 },
+  });
+  render(<MemoryRouter><CrearPedidoForm /></MemoryRouter>);
+  expect(await screen.findByText('Sin stock')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Muzzarella no está disponible' })).toBeDisabled();
+});

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Pedido } from '../../interfaces/pedido';
-import { getPedidoById } from '../../services/pedidoService';
+import { cancelarMiPedido, getPedidoById } from '../../services/pedidoService';
 import {
   calcularTotalPedido,
   formatearPrecio,
@@ -38,6 +38,22 @@ export default function MiPedidoDetalle() {
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [estadoCarga, setEstadoCarga] =
     useState<EstadoCarga>('cargando');
+
+  const [cancelando, setCancelando] = useState(false);
+  const [errorCancelar, setErrorCancelar] = useState('');
+
+  const cancelar = async () => {
+    if (cancelando || !window.confirm('¿Cancelar este pedido? No se puede deshacer.')) return;
+    try {
+      setCancelando(true);
+      setErrorCancelar('');
+      setPedido(await cancelarMiPedido(pedidoId));
+    } catch (err) {
+      setErrorCancelar(err instanceof Error ? err.message : 'No se pudo cancelar el pedido.');
+    } finally {
+      setCancelando(false);
+    }
+  };
 
   const cargarPedido = useCallback(async () => {
     try {
@@ -328,6 +344,20 @@ export default function MiPedidoDetalle() {
                     pedido.retiro,
                   )}
                 </p>
+
+                {errorCancelar && (
+                  <AlertaError titulo="No pudimos cancelar tu pedido" mensaje={errorCancelar} />
+                )}
+                {pedido.estado === 'Pendiente' && pedido.medio_pago === 'efectivo' && (
+                  <button
+                    type="button"
+                    className="btn btn--secundario"
+                    onClick={() => void cancelar()}
+                    disabled={cancelando}
+                  >
+                    {cancelando ? 'Cancelando…' : 'Cancelar pedido'}
+                  </button>
+                )}
               </>
             )}
           </section>

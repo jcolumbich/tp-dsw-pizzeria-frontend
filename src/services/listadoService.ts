@@ -13,7 +13,7 @@ export async function obtenerPagina<T>(recurso: string, filtros: object, signal?
   if (!respuesta.ok) throw await errorRespuesta(respuesta, 'No se pudo cargar el listado');
   const body: Pagina<T> = await respuesta.json();
   if (!Array.isArray(body.data) || !body.paginacion) {
-    throw new Error('El servidor no devolviÃ³ un listado paginado. ActualizÃ¡ tambiÃ©n el backend.');
+    throw new Error('El servidor no devolvió un listado paginado. Actualizá también el backend.');
   }
   return body;
 }
