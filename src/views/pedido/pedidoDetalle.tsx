@@ -226,6 +226,13 @@ export default function PedidoDetalle() {
             : 'Envío a domicilio'}
         </p>
 
+        {!pedido.retiro && (
+          <p>
+            <strong>Domicilio:</strong>{' '}
+            {pedido.cliente?.domicilio ?? 'Sin domicilio registrado'}
+          </p>
+        )}
+
         <p>
           <strong>Estado:</strong> {pedido.estado}
         </p>

@@ -1,9 +1,9 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PagoMercadoPago from './PagoMercadoPago';
-import { obtenerEstadoPago, verificarPago } from '../services/pagoService';
-vi.mock('../services/pagoService', () => ({ obtenerEstadoPago: vi.fn(), verificarPago: vi.fn() }));
+import { obtenerEstadoPago, retomarPago, verificarPago } from '../services/pagoService';
+vi.mock('../services/pagoService', () => ({ obtenerEstadoPago: vi.fn(), retomarPago: vi.fn(), verificarPago: vi.fn() }));
 const esperando = { estado: 'sin_pagar', importe: 130, puedePagar: false, estadoPedido: 'Esperando pago', medioPago: 'mercadopago' as const, retiro: false };
 beforeEach(() => { vi.resetAllMocks(); vi.mocked(obtenerEstadoPago).mockResolvedValue(esperando); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -57,4 +57,21 @@ it('reintenta el retorno fallido mientras el pedido espera aprobación', async (
   await act(async () => { render(<MemoryRouter initialEntries={['/mis-pedidos/5?payment_id=123']}><PagoMercadoPago pedidoId={5} /></MemoryRouter>); });
   await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
   expect(verificarPago).toHaveBeenCalledTimes(2);
+});
+describe('retomar un pago', () => {
+  it('ofrece pagar cuando el servidor lo permite y muestra el motivo si falla', async () => {
+    vi.mocked(obtenerEstadoPago).mockResolvedValue({ ...esperando, puedePagar: true });
+    vi.mocked(retomarPago).mockRejectedValue(new Error('La reserva ya venció'));
+    render(<MemoryRouter><PagoMercadoPago pedidoId={5} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pagar con Mercado Pago' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('La reserva ya venció');
+    expect(retomarPago).toHaveBeenCalledWith(5);
+  });
+  it('al volver de Mercado Pago no ofrece pagar de nuevo mientras el cobro no figura', async () => {
+    vi.mocked(verificarPago).mockRejectedValue(new Error('Temporal'));
+    vi.mocked(obtenerEstadoPago).mockResolvedValue({ ...esperando, puedePagar: true });
+    render(<MemoryRouter initialEntries={['/mis-pedidos/5?payment_id=123']}><PagoMercadoPago pedidoId={5} /></MemoryRouter>);
+    await screen.findByText(/El pedido todavía no está confirmado/);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
 });

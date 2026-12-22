@@ -40,7 +40,7 @@ export const registroSchema = z
 
     contrasenia: z
       .string()
-      .min(6, 'La contraseña debe tener al menos 6 caracteres')
+      .min(8, 'La contraseña debe tener al menos 8 caracteres')
       .refine(
         (valor) => new TextEncoder().encode(valor).length <= 72,
         {

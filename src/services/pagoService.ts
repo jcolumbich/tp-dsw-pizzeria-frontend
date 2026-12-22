@@ -47,6 +47,10 @@ export function obtenerEstadoPago(pedidoId: number) {
   return solicitar<EstadoPago>(`/pedido/${pedidoId}`);
 }
 
+export function retomarPago(pedidoId: number) {
+  return solicitar<{ url: string }>(`/pedido/${pedidoId}/pagar`, {});
+}
+
 export function verificarPago(
   pedidoId: number,
   paymentId: string,

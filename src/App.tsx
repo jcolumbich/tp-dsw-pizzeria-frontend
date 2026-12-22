@@ -12,6 +12,7 @@ import MiPedidoDetalle from './views/pedido/miPedidoDetalle';
 import ClienteList from './views/cliente/clienteList';
 import LoginForm from './views/auth/LoginForm';
 import RegistroForm from './views/auth/RegistroForm';
+import MiCuenta from './views/cuenta/MiCuenta';
 import RutaProtegida from './components/RutaProtegida';
 import { useAuth } from './context/useAuth.ts';
 import Inicio from './views/inicio/Inicio.tsx';
@@ -125,6 +126,12 @@ function App() {
                   >
                     Mis Pedidos
                   </NavLink>
+                  <NavLink
+                    to="/mi-cuenta"
+                    className={({ isActive }) => (isActive ? 'active' : '')}
+                  >
+                    Mi Cuenta
+                  </NavLink>
                 </>
               )}
               <button className="navbar-salir" onClick={logout}>
@@ -212,6 +219,14 @@ function App() {
               element={
                 <RutaProtegida nivelRequerido={0}>
                   <MiPedidoDetalle />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/mi-cuenta"
+              element={
+                <RutaProtegida nivelRequerido={0}>
+                  <MiCuenta />
                 </RutaProtegida>
               }
             />

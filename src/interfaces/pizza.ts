@@ -6,7 +6,9 @@ export interface Pizza {
   vegetariana: boolean;
   disponible: boolean;
   imagen?: string | null;
+  /** Lo calcula el backend: no hay stock para preparar una unidad. */
+  agotada?: boolean;
 }
 
-export type NuevaPizza = Omit<Pizza, 'id' | 'imagen'>;
+export type NuevaPizza = Omit<Pizza, 'id' | 'imagen' | 'agotada'>;
 export type ActualizarPizza = Partial<NuevaPizza>;

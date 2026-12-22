@@ -55,3 +55,5 @@ export const editarClienteSchema = crearClienteSchema
   .extend({
     estado: z.boolean(),
   });
+
+export const perfilSchema = crearClienteSchema.pick({ domicilio: true });

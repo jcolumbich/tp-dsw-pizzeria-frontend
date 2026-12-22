@@ -83,7 +83,10 @@ pnpm run preview
 - Elección entre retiro en el local y envío a domicilio.
 - Costo de envío y propina opcional.
 - Pago en efectivo o inicio del checkout de Mercado Pago en modo prueba.
+- Reanudación de un pago pendiente de Mercado Pago mientras la reserva siga vigente.
 - Consulta de pedidos propios, estados y detalles.
+- Cancelación de un pedido propio en efectivo que todavía está pendiente.
+- Consulta de los datos de la cuenta y cambio de domicilio.
 
 ### Administrador
 
@@ -158,6 +161,6 @@ En producción, `VITE_API_URL` debe apuntar a la API pública del backend e incl
 ## Repositorios y material
 
 - [Backend de la pizzería](https://github.com/jcolumbich/tp-dsw-pizzeria-backend).
-- [Propuesta del TP](https://github.com/jcolumbich/tp-dsw-pizzeria-backend/blob/main/proposal.md).
+- [Propuesta del TP](https://github.com/soysetti/TP-DSW-PIZZERIA).
 - [Consigna del TP](https://github.com/utnfrrodsw/tp).
 - [Material de frontend de la cátedra](https://github.com/aotaduy/curso-frontend-react/blob/main/index.md).

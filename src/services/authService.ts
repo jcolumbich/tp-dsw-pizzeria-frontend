@@ -32,7 +32,7 @@ export async function login(email: string, contrasenia: string): Promise<Respues
 
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new Error(body?.message || 'No se pudo iniciar sesiÃ³n');
+    throw new Error(body?.message || 'No se pudo iniciar sesión');
   }
 
   const body: ApiResponse<RespuestaLogin> = await response.json();
